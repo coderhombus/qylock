@@ -79,6 +79,19 @@ Some themes rely on fonts that cannot be bundled here (copyright issues). Downlo
 chmod +x sddm.sh && ./sddm.sh
 ```
 
+The script detects whether your SDDM uses Qt6 or Qt5, offers to install missing packages on Arch-based systems, copies the theme to `/usr/share/sddm/themes/` and makes it the active one.
+
+| Option | What it does |
+|--:|:---|
+| `--theme <name>` | Skip the picker, e.g. `--theme osu` or `--theme clockwork/tape`. |
+| `--update` | Re-copy every qylock theme you installed from this repo, keeping your choices. Run it after editing a theme here. |
+| `--test` | Preview the active login theme in a window (logging in is disabled). |
+| `--qt5` / `--qt6` | Force the Qt version instead of detecting it. |
+| `--skip-deps` | Don't check for missing packages. |
+
+> [!TIP]
+> Choices such as Clockwork's light mode or osu!'s login mode are saved to `theme.conf.user` inside the installed theme. SDDM reads it on top of `theme.conf`, so the repo's files stay unchanged and `--update` keeps your choices.
+
 <br>
 <p align="center">━━━━━━━ ❖ ━━━━━━━</p>
 
@@ -110,16 +123,43 @@ Start by installing these dependencies using the package manager of your distro.
 chmod +x quickshell.sh && ./quickshell.sh
 ```
 
+Use `--theme <name>` to skip the picker and `-y` to skip the confirmation. The lockscreen uses the themes straight from this repo (through a link), so edits you make here show up the next time you lock. Choices like Clockwork's light mode are saved to `themes/<theme>/theme.conf.user`, which git ignores.
+
 
 <br>
 
 #### ⌨️ SHORTCUT BINDING
 
-Point your Window Manager keybind (e.g., in Hyprland, Qtile, Sway, or i3) directly to:
+Point your Window Manager keybind (e.g., in Hyprland, niri, Sway, or Qtile) directly to:
 
 ```sh
 ~/.local/share/quickshell-lockscreen/lock.sh
 ```
+
+Pass a theme name to override the saved one: `lock.sh clockwork/tape`. Output is logged to `~/.local/state/qylock/lock.log`.
+
+<details>
+<summary><b>niri</b></summary>
+
+In `~/.config/niri/config.kdl`, inside `binds { }` (niri doesn't expand `~`, so use the full path, and replace any existing `Mod+Alt+L` bind):
+
+```kdl
+Mod+Alt+L hotkey-overlay-title="Lock the screen" { spawn "/home/YOUR_USER/.local/share/quickshell-lockscreen/lock.sh"; }
+```
+</details>
+
+#### 💤 LOCK ON IDLE AND BEFORE SLEEP
+
+Use `-b` from idle daemons: it starts the lock and returns, so suspend isn't held up until you unlock. Running `lock.sh` while qylock is already locked does nothing, so overlapping triggers are safe.
+
+```sh
+swayidle -w timeout 300 '~/.local/share/quickshell-lockscreen/lock.sh -b' \
+            before-sleep '~/.local/share/quickshell-lockscreen/lock.sh -b' \
+            lock '~/.local/share/quickshell-lockscreen/lock.sh -b'
+```
+
+> [!NOTE]
+> Only one lock screen can hold the session at a time. If your shell has its own (for example **Noctalia**, the default on CachyOS's niri edition), either turn its lock screen off or point its idle *command* action at `lock.sh -b`. If another locker such as swaylock or hyprlock is already running, `lock.sh` leaves it alone and exits.
 
 <br>
 
