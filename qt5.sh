@@ -1,6 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Generate Qt5 versions of the themes in themes-qt5/ (used by ./sddm.sh --qt5).
+set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+command -v perl >/dev/null || { echo "perl is needed (sudo pacman -S perl)." >&2; exit 1; }
 
 # Port themes from Qt6 to Qt5 (Master Version)
 echo "🔧 Creating legacy themes in 'themes-qt5'..."

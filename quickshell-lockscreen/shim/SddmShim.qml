@@ -16,33 +16,42 @@ Item {
             configReady = true;
             return;
         }
-        var url = "file://" + path + "/theme.conf";
-        var xhr = new XMLHttpRequest();
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState === XMLHttpRequest.DONE) {
-                var newConfig = {};
-                if ((xhr.status === 200 || xhr.status === 0) && xhr.responseText) {
-                    var lines = xhr.responseText.split("\n");
-                    for (var i = 0; i < lines.length; i++) {
-                        var line = lines[i].trim();
-                        if (line.startsWith("[") || line === "" || line.startsWith("#")) continue;
-                        var eq = line.indexOf("=");
-                        if (eq > 0) {
-                            newConfig[line.substring(0, eq).trim()] = line.substring(eq + 1).trim();
-                        }
-                    }
-                }
+        // theme.conf first, then theme.conf.user on top of it (like SDDM does).
+        // theme.conf.user holds per-install choices made by sddm.sh / quickshell.sh.
+        var newConfig = {};
+        readConfFile("file://" + path + "/theme.conf", newConfig, function() {
+            readConfFile("file://" + path + "/theme.conf.user", newConfig, function() {
                 config = newConfig;
                 configReady = true;
+            });
+        });
+    }
+
+    // Parse key=value lines of <url> into <target>, then call <done> (also on error).
+    function readConfFile(url, target, done) {
+        var xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            if ((xhr.status === 200 || xhr.status === 0) && xhr.responseText) {
+                var lines = xhr.responseText.split("\n");
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i].trim();
+                    if (line.startsWith("[") || line === "" || line.startsWith("#")) continue;
+                    var eq = line.indexOf("=");
+                    if (eq > 0) {
+                        target[line.substring(0, eq).trim()] = line.substring(eq + 1).trim();
+                    }
+                }
             }
+            done();
         };
         try {
             xhr.open("GET", url, true);
             xhr.send();
         } catch (e) {
-            console.warn("SddmShim: failed to load theme.conf:", e);
-            config = {};
-            configReady = true;
+            // A missing theme.conf.user is normal.
+            if (!url.endsWith(".user")) console.warn("SddmShim: failed to load", url, e);
+            done();
         }
     }
 
